@@ -2,7 +2,7 @@
 
 Can ACL2 prove theorems about an arbitrary function, as Lean does? These books use Matt Kaufmann's
 set theory (`projects/set-theory` in ACL2 8.7), where functions and infinite sets are objects. They go
-from the rationals to the intermediate value theorem for every continuous function of a real variable.
+from the rationals to the mean value theorem for every function of a real variable.
 
 Written by Claude (Anthropic), at Pablo Cayuela's request. Checked by plain ACL2 8.7, not ACL2(r). No
 skip-proofs, defaxiom or trust tags.
@@ -18,6 +18,18 @@ skip-proofs, defaxiom or trust tags.
   with x^n = y.
 - `polynomial-root` (`roots-zfc.lisp`): a polynomial with real coefficients that is at most 0 at a and at
   least 0 at b has a root between them.
+- `extreme-value` (`extreme-values-zfc.lisp`): every f that is continuous on [a, b] has a greatest value
+  there.
+- `derivative-sum`, `derivative-product`, `derivative-chain` (`derivatives-zfc.lisp`): the rules, for all
+  f and g with a derivative at the point; `derivative-poly`: the derivative of every polynomial.
+- `rolle`, `mean-value` (`mean-value-zfc.lisp`): for every f that is continuous on [a, b] and has a
+  derivative at each inner point, the derivative is (f(b) - f(a)) / (b - a) at some inner point.
+- `derivative-nonnegative-rises`, `derivative-zero-constant` (`mean-value-zfc.lisp`): if the derivative is
+  at least 0 on (a, b), f does not decrease on [a, b]; if it is 0, f is constant.
+
+The derivative is the classical one: `has-derivative f s x l` says that for every eps > 0 there is a
+delta > 0 such that (f(y) - f(x)) / (y - x) is at most eps away from l, for every y in s, other than x,
+at most delta away from x. At an inner point of [a, b] it is unique (`derivative-unique`).
 
 ## Books, in order
 
@@ -34,6 +46,9 @@ skip-proofs, defaxiom or trust tags.
 | `functions-zfc.lisp` | Functions of a real variable and continuity on any set of reals |
 | `intermediate-value-zfc.lisp` | The intermediate value theorem |
 | `roots-zfc.lisp` | Roots of every order, and polynomials |
+| `derivatives-zfc.lisp` | The derivative, its rules, and the derivative of a polynomial |
+| `extreme-values-zfc.lisp` | The greatest value of a continuous function on [a, b] |
+| `mean-value-zfc.lisp` | Rolle's theorem, the mean value theorem, and what the sign of the derivative says |
 | `baseline.lisp` | The continuity of (ax + b)^2 over Q in the usual way, by functional instance, to compare: 18 lines against 3 |
 
 ## Example
@@ -53,7 +68,7 @@ and the order of the reals.
 - Every theorem has hypotheses such as `(zfc)`. ACL2 does not prove that they can hold: that rests on
   Kaufmann's argument in the documentation topic `zfc-model`, made for ACL2 and not for ACL2(r). So
   these books must not be mixed with ACL2(r) ones.
-- There are no derivatives, integrals or series of real functions yet. e^x, sine and the function
+- There are no integrals or series of real functions yet, and no derivative of an inverse or a quotient. e^x, sine and the function
   "n-th root" are not defined; only the existence of each root is proved, not that it is unique.
 - Everything here is in Lean's Mathlib, in more general form (topological and metric spaces) and with
   far more on top of it. There is no equivalent of its type classes: these theorems are about the real
@@ -65,6 +80,6 @@ and the order of the reals.
 ## Certification
 
 Certify `projects/set-theory/top` and `arithmetic-5/top` of the ACL2 books. Then run
-`./certify-all.sh /path/to/saved_acl2`. It copies the books to a new folder, certifies all twelve and
-runs `checks.lsp`, which has six statements that must be accepted and seven false ones that
+`./certify-all.sh /path/to/saved_acl2`. It copies the books to a new folder, certifies all fifteen and
+runs `checks.lsp`, which has eight statements that must be accepted and ten false ones that
 must be refused. It takes about a minute and a half. `attempts.log` has every attempt, with the failures.

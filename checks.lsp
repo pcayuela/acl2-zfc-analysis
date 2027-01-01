@@ -3,7 +3,7 @@
 ; Run by certify-all.sh.
 
 (include-book "projects/set-theory/portcullis" :dir :system)
-(include-book "roots-zfc")
+(include-book "mean-value-zfc")
 (include-book "arithmetic-5/top" :dir :system)
 (in-package "ZF")
 (set-prover-step-limit 3000000)
@@ -20,6 +20,23 @@
            (continuous-on (f+ (f* f g) f) s)))
 (defthmf good5 (has-root 2 (below 2)))
 (defthmf good6 (has-root 5 (below 1/3)))
+(defthmm good7   ; the derivative of f(x)^2 is 2 f(x) f'(x), for every f
+  (implies (and (rfun f) (subset s (rr)) (in x s) (rlx l) (has-derivative f s x l))
+           (has-derivative (f* f f) s x (r+ (r* l (apply f x)) (r* (apply f x) l))))
+  :hints (("Goal" :use ((:instance derivative-product (g f) (m l))))))
+(defthmm good8   ; the mean value theorem for every polynomial, on every [a, b]
+  (implies (and (reals-listp cs) (rlx a) (rlx b) (not (r<= b a)))
+           (derivative-takes (poly cs) a b
+                             (r* (r+ (apply (poly cs) b) (r- (apply (poly cs) a)))
+                                 (r/ (r+ b (r- a))))))
+  :hints (("Goal"
+           :use ((:instance mean-value (f (poly cs))) interval-real
+                 (:instance differentiable-inside (f (poly cs)))
+                 (:instance inner (x (differentiable-inside-witness (poly cs) a b)))
+                 (:instance inner-is-in (x (differentiable-inside-witness (poly cs) a b)))
+                 (:instance differentiable-at-suff (f (poly cs)) (s (interval a b))
+                            (x (differentiable-inside-witness (poly cs) a b))
+                            (l (poly-slope cs (differentiable-inside-witness (poly cs) a b))))))))
 
 ; Refused
 (def-law bad1 (x y) (r* x y) (r+ x y))
@@ -36,13 +53,27 @@
   (implies (and (rfun f) (rfun g) (subset s (rr)) (continuous-on g s))
            (continuous-on (compose f g) s))
   :hints (("Goal" :do-not-induct t)))
+(defthmm bad8   ; a wrong product rule
+  (implies (and (rfun f) (rfun g) (subset s (rr)) (in x s) (rlx l) (rlx m)
+                (has-derivative f s x l) (has-derivative g s x m))
+           (has-derivative (f* f g) s x (r* l m)))
+  :hints (("Goal" :do-not-induct t :use derivative-product)))
+(defthmm bad9   ; Rolle's theorem without derivatives
+  (implies (and (rfun f) (rlx a) (rlx b) (not (r<= b a)) (continuous-on f (interval a b))
+                (equal (apply f a) (apply f b)))
+           (derivative-takes f a b (below 0)))
+  :hints (("Goal" :do-not-induct t :use rolle)))
+(defthmm bad10   ; the greatest value without continuity
+  (implies (and (rfun f) (rlx a) (rlx b) (r<= a b) (in y (interval a b)))
+           (r<= (apply f y) (apply f (greatest-point f a b))))
+  :hints (("Goal" :do-not-induct t :use extreme-value)))
 
 (defun known (names wrld)
   (declare (xargs :mode :program))
   (if (endp names) nil
     (cons (and (getpropc (car names) 'acl2::theorem nil wrld) t) (known (cdr names) wrld))))
-(value-triple (if (and (equal (known '(good1 good2 good3 good4 good5 good6) (w state))
-                              '(t t t t t t))
-                       (equal (known '(bad1 bad2 bad3 bad4 bad5 bad6 bad7) (w state))
-                              '(nil nil nil nil nil nil nil)))
+(value-triple (if (and (equal (known '(good1 good2 good3 good4 good5 good6 good7 good8) (w state))
+                              '(t t t t t t t t))
+                       (equal (known '(bad1 bad2 bad3 bad4 bad5 bad6 bad7 bad8 bad9 bad10) (w state))
+                              '(nil nil nil nil nil nil nil nil nil nil)))
                   "ALL CHECKS PASSED" "A CHECK FAILED"))

@@ -95,15 +95,40 @@
 (defun-sk has-rdelta (f s x eps)
   (exists delta (and (rationalp delta) (< 0 delta) (near-values f s x eps delta))))
 
-(defun-sk continuous-on (f s)
-  (forall (x eps) (implies (and (in x s) (rationalp eps) (< 0 eps)) (has-rdelta f s x eps))))
+(defun-sk continuous-at (f s x)   ; f, restricted to s, is continuous at x
+  (forall eps (implies (and (rationalp eps) (< 0 eps)) (has-rdelta f s x eps))))
 
-(in-theory (disable near-values has-rdelta continuous-on))
+(defun-sk continuous-on (f s)
+  (forall x (implies (in x s) (continuous-at f s x))))
+
+(in-theory (disable near-values has-rdelta continuous-at continuous-on))
 
 (defun delta-of (f s x eps) (has-rdelta-witness f s x eps))
-(defun-nx bad-x (f s) (mv-nth 0 (continuous-on-witness f s)))
-(defun-nx bad-eps (f s) (mv-nth 1 (continuous-on-witness f s)))
-(defun-nx bad-y (f s delta) (near-values-witness f s (bad-x f s) (bad-eps f s) delta))
+(defun bad-eps (f s x) (continuous-at-witness f s x))
+(defun bad-y (f s x delta) (near-values-witness f s x (bad-eps f s x) delta))
+(defun bad-x (f s) (continuous-on-witness f s))
+
+(defthm continuous-at-use
+  (implies (and (continuous-at f s x) (rationalp eps) (< 0 eps))
+           (let ((delta (delta-of f s x eps)))
+             (and (rationalp delta) (< 0 delta)
+                  (implies (and (in y s) (rnear x y delta))
+                           (rnear (apply f x) (apply f y) eps)))))
+  :hints (("Goal" :use (continuous-at-necc (:instance near-values-necc (delta (delta-of f s x eps))))
+           :in-theory (union-theories '(has-rdelta delta-of) (theory 'minimal-theory))))
+  :rule-classes nil)
+
+(defthm continuous-at-intro
+  (implies (implies (and (rationalp (bad-eps f s x)) (< 0 (bad-eps f s x)))
+                    (and (rationalp delta) (< 0 delta)
+                         (implies (and (in (bad-y f s x delta) s) (rnear x (bad-y f s x delta) delta))
+                                  (rnear (apply f x) (apply f (bad-y f s x delta))
+                                         (bad-eps f s x)))))
+           (continuous-at f s x))
+  :hints (("Goal" :use ((:instance has-rdelta-suff (eps (bad-eps f s x))))
+           :in-theory (union-theories '(continuous-at near-values bad-eps bad-y)
+                                      (theory 'minimal-theory))))
+  :rule-classes nil)
 
 (defthm continuous-on-use
   (implies (and (continuous-on f s) (in x s) (rationalp eps) (< 0 eps))
@@ -111,21 +136,12 @@
              (and (rationalp delta) (< 0 delta)
                   (implies (and (in y s) (rnear x y delta))
                            (rnear (apply f x) (apply f y) eps)))))
-  :hints (("Goal" :use (continuous-on-necc (:instance near-values-necc (delta (delta-of f s x eps))))
-           :in-theory (union-theories '(has-rdelta delta-of) (theory 'minimal-theory))))
+  :hints (("Goal" :use (continuous-on-necc continuous-at-use) :in-theory (theory 'minimal-theory)))
   :rule-classes nil)
 
 (defthm continuous-on-intro
-  (implies (implies (and (in (bad-x f s) s) (rationalp (bad-eps f s)) (< 0 (bad-eps f s)))
-                    (and (rationalp delta) (< 0 delta)
-                         (implies (and (in (bad-y f s delta) s)
-                                       (rnear (bad-x f s) (bad-y f s delta) delta))
-                                  (rnear (apply f (bad-x f s)) (apply f (bad-y f s delta))
-                                         (bad-eps f s)))))
-           (continuous-on f s))
-  :hints (("Goal" :use ((:instance has-rdelta-suff (x (bad-x f s)) (eps (bad-eps f s))))
-           :in-theory (union-theories '(continuous-on near-values bad-x bad-eps bad-y)
-                                      (theory 'minimal-theory))))
+  (implies (implies (in (bad-x f s) s) (continuous-at f s (bad-x f s))) (continuous-on f s))
+  :hints (("Goal" :in-theory (union-theories '(continuous-on bad-x) (theory 'minimal-theory))))
   :rule-classes nil)
 
 (in-theory (disable delta-of bad-x bad-eps bad-y))
@@ -154,18 +170,18 @@
                                    (y (image f)) (z (rr))))
            :in-theory (enable rfun))))
 
-(letting (($h (compose f g)) ($x (bad-x $h s)) ($e (bad-eps $h s))
-          ($d1 (delta-of f u (apply g $x) $e)) ($d2 (delta-of g s $x $d1)) ($y (bad-y $h s $d2)))
-  (defthmr continuous-on-compose
+(letting (($h (compose f g)) ($e (bad-eps $h s x))
+          ($d1 (delta-of f u (apply g x) $e)) ($d2 (delta-of g s x $d1)) ($y (bad-y $h s x $d2)))
+  (defthmr continuous-at-compose
     (implies (and (rfun f) (rfun g) (subset s (rr)) (maps g s u)
-                  (continuous-on f u) (continuous-on g s))
-             (continuous-on (compose f g) s))
+                  (in x s) (continuous-at f u (apply g x)) (continuous-at g s x))
+             (continuous-at (compose f g) s x))
     :hints (("Goal"
-             :use ((:instance continuous-on-intro (f $h) (delta $d2))
-                   (:instance continuous-on-use (s u) (x (apply g $x)) (y (apply g $y)) (eps $e))
-                   (:instance continuous-on-use (f g) (x $x) (y $y) (eps $d1))
-                   (:instance maps-necc (f g) (x $x)) (:instance maps-necc (f g) (x $y))
-                   (:instance in-real-set (x $x)) (:instance in-real-set (x $y)))
+             :use ((:instance continuous-at-intro (f $h) (delta $d2))
+                   (:instance continuous-at-use (s u) (x (apply g x)) (y (apply g $y)) (eps $e))
+                   (:instance continuous-at-use (f g) (y $y) (eps $d1))
+                   (:instance maps-necc (f g)) (:instance maps-necc (f g) (x $y))
+                   in-real-set (:instance in-real-set (x $y)))
              :in-theory (union-theories '(apply-compose-r q-prop) (theory 'minimal-theory))))))
 
 (def-linear near-closer-1 (x y) (d e) ((x (r+ y (below d)))) (x (r+ y (below e)))
@@ -197,24 +213,25 @@
   (implies (and (rationalp e) (< 0 e)) (and (rationalp (* 1/2 e)) (< 0 (* 1/2 e))))
   :rule-classes nil)
 
-(letting (($h (f+ f g)) ($x (bad-x $h s)) ($e (* 1/2 (bad-eps $h s)))
-          ($d1 (delta-of f s $x $e)) ($d2 (delta-of g s $x $e)) ($d (min $d1 $d2))
-          ($y (bad-y $h s $d)))
-  (defthmz continuous-on-f+
-    (implies (and (rfun f) (rfun g) (subset s (rr)) (continuous-on f s) (continuous-on g s))
-             (continuous-on (f+ f g) s))
+(letting (($h (f+ f g)) ($e (* 1/2 (bad-eps $h s x)))
+          ($d1 (delta-of f s x $e)) ($d2 (delta-of g s x $e)) ($d (min $d1 $d2))
+          ($y (bad-y $h s x $d)))
+  (defthmz continuous-at-f+
+    (implies (and (rfun f) (rfun g) (subset s (rr)) (in x s)
+                  (continuous-at f s x) (continuous-at g s x))
+             (continuous-at (f+ f g) s x))
     :props (q-prop rr$prop lim$prop below$prop zify-prop seq$prop const$prop s+$prop s*$prop f+$prop)
     :hints (("Goal"
-             :use ((:instance continuous-on-intro (f $h) (delta $d))
-                   (:instance half-eps (e (bad-eps $h s)))
+             :use ((:instance continuous-at-intro (f $h) (delta $d))
+                   (:instance half-eps (e (bad-eps $h s x)))
                    (:instance two-deltas (a $d1) (b $d2))
-                   (:instance near-closer (x $x) (y $y) (d $d) (e $d1))
-                   (:instance near-closer (x $x) (y $y) (d $d) (e $d2))
-                   (:instance continuous-on-use (x $x) (y $y) (eps $e))
-                   (:instance continuous-on-use (f g) (x $x) (y $y) (eps $e))
-                   (:instance near-sums (a (apply f $x)) (b (apply g $x))
-                              (c (apply f $y)) (d (apply g $y)) (e (bad-eps $h s)))
-                   (:instance in-real-set (x $x)) (:instance in-real-set (x $y)))
+                   (:instance near-closer (y $y) (d $d) (e $d1))
+                   (:instance near-closer (y $y) (d $d) (e $d2))
+                   (:instance continuous-at-use (y $y) (eps $e))
+                   (:instance continuous-at-use (f g) (y $y) (eps $e))
+                   (:instance near-sums (a (apply f x)) (b (apply g x))
+                              (c (apply f $y)) (d (apply g $y)) (e (bad-eps $h s x)))
+                   in-real-set (:instance in-real-set (x $y)))
              :in-theory (union-theories '(apply-f+ real-fix-real rlx-r+ rlx-apply q-prop)
                                         (theory 'minimal-theory))))))
 
@@ -264,56 +281,103 @@
 
 (in-theory (disable size-of product-eps))
 
-(letting (($h (f* f g)) ($x (bad-x $h s)) ($k (size-of f g $x)) ($e (product-eps $k (bad-eps $h s)))
-          ($d1 (delta-of f s $x $e)) ($d2 (delta-of g s $x $e)) ($d (min $d1 $d2))
-          ($y (bad-y $h s $d)))
-  (defthmz continuous-on-f*
-    (implies (and (rfun f) (rfun g) (subset s (rr)) (continuous-on f s) (continuous-on g s))
-             (continuous-on (f* f g) s))
+(letting (($h (f* f g)) ($k (size-of f g x)) ($e (product-eps $k (bad-eps $h s x)))
+          ($d1 (delta-of f s x $e)) ($d2 (delta-of g s x $e)) ($d (min $d1 $d2))
+          ($y (bad-y $h s x $d)))
+  (defthmz continuous-at-f*
+    (implies (and (rfun f) (rfun g) (subset s (rr)) (in x s)
+                  (continuous-at f s x) (continuous-at g s x))
+             (continuous-at (f* f g) s x))
     :props (q-prop rr$prop lim$prop below$prop zify-prop seq$prop const$prop s+$prop s*$prop f*$prop)
     :hints (("Goal"
-             :use ((:instance continuous-on-intro (f $h) (delta $d))
-                   (:instance size-of-works (x $x))
-                   (:instance product-eps-works (k $k) (e (bad-eps $h s)))
+             :use ((:instance continuous-at-intro (f $h) (delta $d))
+                   size-of-works
+                   (:instance product-eps-works (k $k) (e (bad-eps $h s x)))
                    (:instance two-deltas (a $d1) (b $d2))
-                   (:instance near-closer (x $x) (y $y) (d $d) (e $d1))
-                   (:instance near-closer (x $x) (y $y) (d $d) (e $d2))
-                   (:instance continuous-on-use (x $x) (y $y) (eps $e))
-                   (:instance continuous-on-use (f g) (x $x) (y $y) (eps $e))
-                   (:instance near-products (a (apply f $x)) (b (apply g $x))
-                              (c (apply f $y)) (d (apply g $y)) (e (bad-eps $h s)) (k $k))
-                   (:instance in-real-set (x $x)) (:instance in-real-set (x $y)))
+                   (:instance near-closer (y $y) (d $d) (e $d1))
+                   (:instance near-closer (y $y) (d $d) (e $d2))
+                   (:instance continuous-at-use (y $y) (eps $e))
+                   (:instance continuous-at-use (f g) (y $y) (eps $e))
+                   (:instance near-products (a (apply f x)) (b (apply g x))
+                              (c (apply f $y)) (d (apply g $y)) (e (bad-eps $h s x)) (k $k))
+                   in-real-set (:instance in-real-set (x $y)))
              :in-theory (union-theories '(apply-f* real-fix-real rlx-r* rlx-apply q-prop)
                                         (theory 'minimal-theory))))))
 
-(defthmz continuous-on-r-id
-  (implies (subset s (rr)) (continuous-on (r-id) s))
+(defthmz continuous-at-r-id
+  (implies (and (subset s (rr)) (in x s)) (continuous-at (r-id) s x))
   :props (q-prop rr$prop lim$prop below$prop zify-prop seq$prop const$prop s+$prop s*$prop r-id$prop)
   :hints (("Goal"
-           :use ((:instance continuous-on-intro (f (r-id)) (delta (bad-eps (r-id) s)))
-                 (:instance in-real-set (x (bad-x (r-id) s)))
-                 (:instance in-real-set (x (bad-y (r-id) s (bad-eps (r-id) s)))))
+           :use ((:instance continuous-at-intro (f (r-id)) (delta (bad-eps (r-id) s x)))
+                 (:instance in-real-set (x x))
+                 (:instance in-real-set (x (bad-y (r-id) s x (bad-eps (r-id) s x)))))
            :in-theory (union-theories '(apply-r-id real-fix-real q-prop) (theory 'minimal-theory)))))
 
 (def-linear near-itself-1 (x) (e) () (x (r+ x (below e))) :given ((<= 0 e)))
 
-(defthmz continuous-on-r-const
-  (implies (and (subset s (rr)) (rlx c)) (continuous-on (r-const c) s))
+(defthmz continuous-at-r-const
+  (implies (and (subset s (rr)) (in x s) (rlx c)) (continuous-at (r-const c) s x))
   :props (q-prop rr$prop lim$prop below$prop zify-prop seq$prop const$prop s+$prop s*$prop r-const$prop)
   :hints (("Goal"
-           :use ((:instance continuous-on-intro (f (r-const c)) (delta 1))
-                 (:instance near-itself-1 (x c) (e (bad-eps (r-const c) s)))
-                 (:instance in-real-set (x (bad-x (r-const c) s)))
-                 (:instance in-real-set (x (bad-y (r-const c) s 1))))
+           :use ((:instance continuous-at-intro (f (r-const c)) (delta 1))
+                 (:instance near-itself-1 (x c) (e (bad-eps (r-const c) s x)))
+                 (:instance in-real-set (x x))
+                 (:instance in-real-set (x (bad-y (r-const c) s x 1))))
            :in-theory (enable rnear))))
 
-; A function that is continuous on a set is continuous on any part of it
+; Continuity on a set gives continuity on any part of it
 
-(letting (($x (bad-x f s)) ($d (delta-of f u $x (bad-eps f s))) ($y (bad-y f s $d)))
-  (defthmz continuous-on-part
-    (implies (and (subset s u) (continuous-on f u)) (continuous-on f s))
-    :hints (("Goal" :use ((:instance continuous-on-intro (delta $d))
-                          (:instance continuous-on-use (s u) (x $x) (y $y) (eps (bad-eps f s)))
-                          (:instance subset-necc (a $x) (x s) (y u))
+(letting (($d (delta-of f u x (bad-eps f s x))) ($y (bad-y f s x $d)))
+  (defthmz continuous-at-part
+    (implies (and (subset s u) (in x s) (continuous-at f u x)) (continuous-at f s x))
+    :hints (("Goal" :use ((:instance continuous-at-intro (delta $d))
+                          (:instance continuous-at-use (s u) (y $y) (eps (bad-eps f s x)))
+                          (:instance subset-necc (a x) (x s) (y u))
                           (:instance subset-necc (a $y) (x s) (y u)))))
     :rule-classes nil))
+
+; The same on a whole set
+
+(defmacro def-on (name hyps uses concl &optional props)
+  `(defthmz ,name
+     (implies (and ,@hyps) (continuous-on ,concl s))
+     :props (q-prop rr$prop lim$prop below$prop zify-prop seq$prop const$prop s+$prop s*$prop
+                    ,@props)
+     :hints (("Goal" :in-theory (union-theories '(q-prop) (theory 'minimal-theory))
+              :use ((:instance continuous-on-intro (f ,concl)) ,@uses)))))
+
+(def-on continuous-on-compose
+  ((rfun f) (rfun g) (subset s (rr)) (maps g s u) (continuous-on f u) (continuous-on g s))
+  ((:instance continuous-at-compose (x (bad-x (compose f g) s)))
+   (:instance maps-necc (f g) (x (bad-x (compose f g) s)))
+   (:instance continuous-on-necc (s u) (x (apply g (bad-x (compose f g) s))))
+   (:instance continuous-on-necc (f g) (x (bad-x (compose f g) s))))
+  (compose f g))
+
+(def-on continuous-on-f+
+  ((rfun f) (rfun g) (subset s (rr)) (continuous-on f s) (continuous-on g s))
+  ((:instance continuous-at-f+ (x (bad-x (f+ f g) s)))
+   (:instance continuous-on-necc (x (bad-x (f+ f g) s)))
+   (:instance continuous-on-necc (f g) (x (bad-x (f+ f g) s))))
+  (f+ f g) (f+$prop))
+
+(def-on continuous-on-f*
+  ((rfun f) (rfun g) (subset s (rr)) (continuous-on f s) (continuous-on g s))
+  ((:instance continuous-at-f* (x (bad-x (f* f g) s)))
+   (:instance continuous-on-necc (x (bad-x (f* f g) s)))
+   (:instance continuous-on-necc (f g) (x (bad-x (f* f g) s))))
+  (f* f g) (f*$prop))
+
+(def-on continuous-on-r-id ((subset s (rr)))
+  ((:instance continuous-at-r-id (x (bad-x (r-id) s)))) (r-id) (r-id$prop))
+
+(def-on continuous-on-r-const ((subset s (rr)) (rlx c))
+  ((:instance continuous-at-r-const (x (bad-x (r-const c) s)))) (r-const c) (r-const$prop))
+
+(def-on continuous-on-part ((subset s u) (continuous-on f u))
+  ((:instance continuous-at-part (x (bad-x f s)))
+   (:instance subset-necc (a (bad-x f s)) (x s) (y u))
+   (:instance continuous-on-necc (s u) (x (bad-x f s))))
+  f)
+
+(in-theory (disable continuous-on-part))

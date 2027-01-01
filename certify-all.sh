@@ -22,9 +22,13 @@ certify baseline &
 certify continuity-zfc
 certify uses-zfc &
 for book in reals-zfc sequences-zfc limits-zfc field-zfc order-zfc linear-zfc \
-            functions-zfc intermediate-value-zfc roots-zfc; do
+            functions-zfc intermediate-value-zfc; do
   certify $book
 done
+certify extreme-values-zfc &
+certify roots-zfc
+certify derivatives-zfc
 wait
+certify mean-value-zfc
 "$acl2" < checks.lsp > checks.out 2>&1
 grep -q '> "ALL CHECKS PASSED"$' checks.out && echo "ok      checks" || echo "FAILED  checks (see $work/checks.out)"
