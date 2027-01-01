@@ -3,7 +3,7 @@
 Can ACL2 prove theorems about an arbitrary function, as Lean does? These books use Matt Kaufmann's
 set theory (`projects/set-theory` in ACL2 8.7), where functions and infinite sets are objects. They go
 from the rationals to the fundamental theorem of calculus for every continuous function of a real
-variable, and to power series, with e^x, the sine and the cosine.
+variable, to power series, with e^x, the sine and the cosine, and to the Lebesgue integral on any measure space.
 
 Written by Claude (Anthropic), at Pablo Cayuela's request. Checked by plain ACL2 8.7, not ACL2(r). No
 skip-proofs, defaxiom or trust tags.
@@ -48,8 +48,22 @@ skip-proofs, defaxiom or trust tags.
 - `derivative-exp`, `derivative-sin`, `derivative-cos`, `exp-of-sum`, `exp-positive`, `sin-cos-squares`
   (`exponential-laws-zfc.lisp`): e^x, sine and cosine are defined by their power series. Their derivatives
   at every real x are e^x, cos x and -sin x; e^(x+y) = e^x e^y; e^x > 0; sin^2 x + cos^2 x = 1.
+- `measure-additive`, `measure-monotone`, `continuity-from-below` (`measure-zfc.lisp`): for every countably
+  additive measure on every sigma-algebra of parts of any set.
+- `monotone-convergence` (`monotone-convergence-zfc.lisp`): on any measure space, if f_0 <= f_1 <= ... are
+  measurable, the Lebesgue integral of their supremum is the supremum of their integrals.
+- `integral-of-plus` (`linear-integral-zfc.lisp`): the Lebesgue integral of f + g is the sum of the integrals,
+  for all f and g with values from 0 to infinity, f measurable.
+- `integral-of-const-on` (`constant-integral-zfc.lisp`): the integral of the function that is c on a and 0
+  elsewhere is c mu(a).
+- `fatou` (`fatou-zfc.lisp`): the integral of the lower limit of measurable functions is at most the lower
+  limit of their integrals.
 
-The integral is the classical one: `has-integral f a b v` says that for every eps > 0 there is a
+The functions of the Lebesgue integral take values from 0 to infinity, both included. Such a number is the
+set of the rationals below it. `(lebesgue f mu m)` is the supremum of the sums of c mu(a) over the simple
+functions at most f, which are finite lists of pairs of a rational c >= 0 and a measurable set a.
+
+The Riemann integral is the classical one: `has-integral f a b v` says that for every eps > 0 there is a
 delta > 0 such that the Riemann sum is at most eps away from v, for every partition of [a, b] with pieces
 of length at most delta and for every choice of a point in each piece.
 
@@ -86,6 +100,14 @@ at most delta away from x. At an inner point of [a, b] it is unique (`derivative
 | `power-series-derivative-zfc.lisp` | The derivative of a power series |
 | `exponential-zfc.lisp` | e^x, sine and cosine: definition, and convergence at every real number |
 | `exponential-laws-zfc.lisp` | Their derivatives, values at 0 and first identities |
+| `extended-reals-zfc.lisp` | The numbers from 0 to infinity, their sum, and their product by a rational |
+| `measure-zfc.lisp` | Sigma-algebras and measures |
+| `lebesgue-zfc.lisp` | Measurable functions and the Lebesgue integral |
+| `monotone-convergence-zfc.lisp` | The monotone convergence theorem |
+| `simple-functions-zfc.lisp` | The algebra of simple functions |
+| `additive-integral-zfc.lisp`, `linear-integral-zfc.lisp` | The integral of a sum |
+| `constant-integral-zfc.lisp` | The integral of a constant on a set |
+| `fatou-zfc.lisp` | Fatou's lemma |
 | `baseline.lisp` | The continuity of (ax + b)^2 over Q in the usual way, by functional instance, to compare: 18 lines against 3 |
 
 ## Example
@@ -109,8 +131,11 @@ and the order of the reals.
   periods of sine and cosine and their sum formulas are not there either. A power series has the radius
   given by a bound b s^k on its coefficients; the formula for the radius is not proved. There are no
   Taylor or Fourier series of a given function.
-- The integral is Riemann's, not Lebesgue's, with a <= b and both finite; its existence is proved for
-  continuous functions. Only the existence of each n-th root is proved, not that it is unique.
+- The Riemann integral has a <= b, both finite; its existence is proved for continuous functions.
+- The Lebesgue measure on the real line is not constructed yet: the theorems hold for every measure, and no
+  particular one is given. Functions with negative values, dominated convergence, products of measures and the
+  link with the Riemann integral are not there.
+- Only the existence of each n-th root is proved, not that it is unique.
 - Everything here is in Lean's Mathlib, in more general form (topological and metric spaces) and with
   far more on top of it. There is no equivalent of its type classes: these theorems are about the real
   line only.
@@ -121,6 +146,6 @@ and the order of the reals.
 ## Certification
 
 Certify `projects/set-theory/top` and `arithmetic-5/top` of the ACL2 books. Then run
-`./certify-all.sh /path/to/saved_acl2`. It copies the books to a new folder, certifies all twenty-six and
-runs `checks.lsp`, which has twelve statements that must be accepted and eighteen false ones that
-must be refused. It takes about four minutes. `attempts.log` has every attempt, with the failures.
+`./certify-all.sh /path/to/saved_acl2`. It copies the books to a new folder, certifies all thirty-five and
+runs `checks.lsp`, which has fourteen statements that must be accepted and twenty-two false ones that
+must be refused. It takes about five minutes. `attempts.log` has every attempt, with the failures.

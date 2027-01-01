@@ -36,5 +36,9 @@ for book in series-zfc series-tests-zfc function-series-zfc derivative-series-zf
             power-series-derivative-zfc exponential-zfc exponential-laws-zfc; do
   certify $book
 done
+for book in extended-reals-zfc measure-zfc lebesgue-zfc monotone-convergence-zfc simple-functions-zfc \
+            additive-integral-zfc linear-integral-zfc constant-integral-zfc fatou-zfc; do
+  certify $book
+done
 "$acl2" < checks.lsp > checks.out 2>&1
 grep -q '> "ALL CHECKS PASSED"$' checks.out && echo "ok      checks" || echo "FAILED  checks (see $work/checks.out)"

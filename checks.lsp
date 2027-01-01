@@ -4,6 +4,7 @@
 
 (include-book "projects/set-theory/portcullis" :dir :system)
 (include-book "exponential-laws-zfc")
+(include-book "fatou-zfc")
 (include-book "arithmetic-5/top" :dir :system)
 (in-package "ZF")
 (set-prover-step-limit 3000000)
@@ -76,6 +77,21 @@
                  (:instance rlx (x (maps-witness f (rr) (rr))))
                  (:instance derivative-chain (f (exp-fun)) (g f) (s (rr)) (u (rr))
                             (l (apply (exp-fun) (apply f x))) (m l))))))
+(defthmft good13   ; the integral of f plus c on a, and 0 elsewhere, is that of f plus c mu(a)
+  (implies (and (measure mu m x) (measurable f m x) (in a m) (rationalp c) (<= 0 c)
+                (values-enn (const-on c a x) x))
+           (equal (lebesgue (plus-fun f (const-on c a x) x) mu m)
+                  (e+ (lebesgue f mu m) (e* c (apply mu a)))))
+  :hints (("Goal" :in-theory (union-theories '(q-prop) (theory 'minimal-theory))
+           :use (integral-of-const-on (:instance integral-of-plus (g (const-on c a x)))))))
+(defthmft good14   ; if f >= c on a, the integral of f is at least c mu(a)
+  (implies (and (measure mu m x) (in a m) (rationalp c) (<= 0 c) (at-least-at c f a)
+                (in q (e* c (apply mu a))))
+           (in q (lebesgue f mu m)))
+  :hints (("Goal" :in-theory (union-theories '(q-prop simple-below simple-sum apart (consp) car-cons cdr-cons)
+                                             (theory 'ground-zero))
+           :use ((:instance lebesgue-intro (s (list (cons c a)))) (:instance measure-facts (s a))
+                 (:instance enn-e* (x (apply mu a))) (:instance e+-zero (x (e* c (apply mu a))))))))
 
 ; Refused
 (def-law bad1 (x y) (r* x y) (r+ x y))
@@ -138,15 +154,32 @@
   (implies (and (rlx x) (rlx y))
            (equal (apply (exp-fun) (r+ x y)) (r+ (apply (exp-fun) x) (apply (exp-fun) y))))
   :hints (("Goal" :do-not-induct t :use exp-of-sum)))
+(defthmft bad19   ; the measure of a union of sets that may meet
+  (implies (and (measure mu m x) (in s m) (in u m))
+           (equal (apply mu (union2 s u)) (e+ (apply mu s) (apply mu u))))
+  :hints (("Goal" :do-not-induct t :use measure-additive)))
+(defthmft bad20   ; monotone convergence for a sequence that may not increase
+  (implies (and (measure mu m x) (measurable-sequence f m x))
+           (equal (lebesgue (sup-fun f x) mu m) (sup-integral f mu m)))
+  :hints (("Goal" :do-not-induct t :use monotone-convergence)))
+(defthmft bad21   ; the integral of f + g when neither has to be measurable
+  (implies (and (measure mu m x) (values-enn f x) (values-enn g x))
+           (equal (lebesgue (plus-fun f g x) mu m) (e+ (lebesgue f mu m) (lebesgue g mu m))))
+  :hints (("Goal" :do-not-induct t :use integral-of-plus)))
+(defthmft bad22   ; the converse of Fatou's lemma
+  (implies (and (measure mu m x) (measurable-sequence f m x) (in q (sup-integral f mu m)))
+           (in q (lebesgue (liminf-fun f x) mu m)))
+  :hints (("Goal" :do-not-induct t :use fatou)))
 
 (defun known (names wrld)
   (declare (xargs :mode :program))
   (if (endp names) nil
     (cons (and (getpropc (car names) 'acl2::theorem nil wrld) t) (known (cdr names) wrld))))
-(value-triple (if (and (equal (known '(good1 good2 good3 good4 good5 good6 good7 good8 good9 good10 good11 good12) (w state))
-                              '(t t t t t t t t t t t t))
+(value-triple (if (and (equal (known '(good1 good2 good3 good4 good5 good6 good7 good8 good9 good10 good11 good12 good13 good14) (w state))
+                              '(t t t t t t t t t t t t t t))
                        (equal (known '(bad1 bad2 bad3 bad4 bad5 bad6 bad7 bad8 bad9 bad10 bad11 bad12 bad13
-                                       bad14 bad15 bad16 bad17 bad18) (w state))
+                                       bad14 bad15 bad16 bad17 bad18
+                                       bad19 bad20 bad21 bad22) (w state))
                               '(nil nil nil nil nil nil nil nil nil nil nil nil nil
-                                nil nil nil nil nil)))
+                                nil nil nil nil nil nil nil nil nil)))
                   "ALL CHECKS PASSED" "A CHECK FAILED"))
