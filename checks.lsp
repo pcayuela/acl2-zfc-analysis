@@ -3,7 +3,7 @@
 ; Run by certify-all.sh.
 
 (include-book "projects/set-theory/portcullis" :dir :system)
-(include-book "integral-zfc")
+(include-book "exponential-laws-zfc")
 (include-book "arithmetic-5/top" :dir :system)
 (in-package "ZF")
 (set-prover-step-limit 3000000)
@@ -63,6 +63,19 @@
                  (:instance integral-of-sum (v (integral f a b)) (w (integral g a b)))
                  (:instance integral-unique (f (f+ f g)) (v (integral (f+ f g) a b))
                             (w (r+ (integral f a b) (integral g a b))))))))
+(defthmexp good11   ; e^x e^(-x) = 1
+  (implies (rlx x) (equal (r* (apply (exp-fun) x) (apply (exp-fun) (r- x))) (below 1)))
+  :hints (("Goal" :in-theory (union-theories '(q-prop rlx-r-) (theory 'minimal-theory))
+           :use ((:instance exp-of-sum (y (r- x))) r+-opposite values-at-zero))))
+(defthmexp good12   ; the derivative of the composition of e^x with any f is f'(x) e^f(x)
+  (implies (and (rfun f) (rlx x) (rlx l) (has-derivative f (rr) x l))
+           (has-derivative (compose (exp-fun) f) (rr) x (r* (apply (exp-fun) (apply f x)) l)))
+  :hints (("Goal" :in-theory (union-theories '(q-prop rfun-exponentials rlx-apply real-in-rr rr-itself maps)
+                                             (theory 'minimal-theory))
+           :use ((:instance derivative-exp (x (apply f x)))
+                 (:instance rlx (x (maps-witness f (rr) (rr))))
+                 (:instance derivative-chain (f (exp-fun)) (g f) (s (rr)) (u (rr))
+                            (l (apply (exp-fun) (apply f x))) (m l))))))
 
 ; Refused
 (def-law bad1 (x y) (r* x y) (r+ x y))
@@ -108,13 +121,32 @@
   :hints (("Goal" :do-not-induct t
            :use (integral-exists (:instance integral-exists (f g))
                  (:instance integral-exists (f (f* f g)))))))
+(defthmps bad14   ; a comparison test without the comparison
+  (implies (summable m) (summable a))
+  :hints (("Goal" :do-not-induct t :use comparison-test)))
+(defthmps bad15   ; continuity of every series of continuous functions
+  (implies (and (function-sequence f) (subset s (rr)) (in x s) (terms-continuous f s x))
+           (continuous-at (series-fun f) s x))
+  :hints (("Goal" :do-not-induct t :use weierstrass-continuous)))
+(defthmps bad16   ; the derivative of a power series without any bound on its coefficients
+  (implies (rlx x) (has-derivative (power-series a) (rr) x (apply (power-series (derived a)) x)))
+  :hints (("Goal" :do-not-induct t :use entire-derivative)))
+(defthmexp bad17   ; the derivative of the cosine with the wrong sign
+  (implies (rlx x) (has-derivative (cos-fun) (rr) x (apply (sin-fun) x)))
+  :hints (("Goal" :do-not-induct t :use derivative-cos)))
+(defthmexp bad18   ; e^(x + y) = e^x + e^y
+  (implies (and (rlx x) (rlx y))
+           (equal (apply (exp-fun) (r+ x y)) (r+ (apply (exp-fun) x) (apply (exp-fun) y))))
+  :hints (("Goal" :do-not-induct t :use exp-of-sum)))
 
 (defun known (names wrld)
   (declare (xargs :mode :program))
   (if (endp names) nil
     (cons (and (getpropc (car names) 'acl2::theorem nil wrld) t) (known (cdr names) wrld))))
-(value-triple (if (and (equal (known '(good1 good2 good3 good4 good5 good6 good7 good8 good9 good10) (w state))
-                              '(t t t t t t t t t t))
-                       (equal (known '(bad1 bad2 bad3 bad4 bad5 bad6 bad7 bad8 bad9 bad10 bad11 bad12 bad13) (w state))
-                              '(nil nil nil nil nil nil nil nil nil nil nil nil nil)))
+(value-triple (if (and (equal (known '(good1 good2 good3 good4 good5 good6 good7 good8 good9 good10 good11 good12) (w state))
+                              '(t t t t t t t t t t t t))
+                       (equal (known '(bad1 bad2 bad3 bad4 bad5 bad6 bad7 bad8 bad9 bad10 bad11 bad12 bad13
+                                       bad14 bad15 bad16 bad17 bad18) (w state))
+                              '(nil nil nil nil nil nil nil nil nil nil nil nil nil
+                                nil nil nil nil nil)))
                   "ALL CHECKS PASSED" "A CHECK FAILED"))

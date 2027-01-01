@@ -32,5 +32,9 @@ wait
 certify mean-value-zfc
 certify antiderivative-zfc
 certify integral-zfc
+for book in series-zfc series-tests-zfc function-series-zfc derivative-series-zfc power-series-zfc \
+            power-series-derivative-zfc exponential-zfc exponential-laws-zfc; do
+  certify $book
+done
 "$acl2" < checks.lsp > checks.out 2>&1
 grep -q '> "ALL CHECKS PASSED"$' checks.out && echo "ok      checks" || echo "FAILED  checks (see $work/checks.out)"

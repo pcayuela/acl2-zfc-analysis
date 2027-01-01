@@ -2,8 +2,8 @@
 
 Can ACL2 prove theorems about an arbitrary function, as Lean does? These books use Matt Kaufmann's
 set theory (`projects/set-theory` in ACL2 8.7), where functions and infinite sets are objects. They go
-from the rationals to the Riemann integral and the fundamental theorem of calculus, for every continuous
-function of a real variable.
+from the rationals to the fundamental theorem of calculus for every continuous function of a real
+variable, and to power series, with e^x, the sine and the cosine.
 
 Written by Claude (Anthropic), at Pablo Cayuela's request. Checked by plain ACL2 8.7, not ACL2(r). No
 skip-proofs, defaxiom or trust tags.
@@ -36,6 +36,18 @@ skip-proofs, defaxiom or trust tags.
 - `fundamental-theorem-2`: for every continuous f, and every continuous g with the derivative f on (a, b),
   the integral of f is g(b) - g(a).
 - `integral-of-sum`: the integral of f + g, for all f and g that have one.
+- `comparison-test`, `ratio-test` (`series-tests-zfc.lisp`): for every series of real numbers.
+- `weierstrass-continuous` (`function-series-zfc.lisp`): if |f_k(y)| <= m(k) for every k and every y in s,
+  and the series m converges, the sum of the f_k is continuous wherever every f_k is.
+- `derivative-of-series` (`derivative-series-zfc.lisp`): let g_k be the derivative of f_k on [a, b], with
+  |g_k| <= m(k) there and m convergent. If the series of the f_k converges at one point of [a, b], it
+  converges on all of it, and the derivative of its sum is the sum of the g_k.
+- `power-series-derivative` (`power-series-derivative-zfc.lisp`): if |a(k)| <= b s^k for every k and
+  s r < 1, the series of the a(k) x^k converges for |x| <= r, and its derivative is the sum of the
+  (k+1) a(k+1) x^k. `entire-derivative`: the same on all the reals, when there is such a b for every s > 0.
+- `derivative-exp`, `derivative-sin`, `derivative-cos`, `exp-of-sum`, `exp-positive`, `sin-cos-squares`
+  (`exponential-laws-zfc.lisp`): e^x, sine and cosine are defined by their power series. Their derivatives
+  at every real x are e^x, cos x and -sin x; e^(x+y) = e^x e^y; e^x > 0; sin^2 x + cos^2 x = 1.
 
 The integral is the classical one: `has-integral f a b v` says that for every eps > 0 there is a
 delta > 0 such that the Riemann sum is at most eps away from v, for every partition of [a, b] with pieces
@@ -66,6 +78,14 @@ at most delta away from x. At an inner point of [a, b] it is unique (`derivative
 | `uniform-zfc.lisp` | Uniform continuity |
 | `antiderivative-zfc.lisp` | Every continuous function is the derivative of some function |
 | `integral-zfc.lisp` | The Riemann integral and the fundamental theorem of calculus |
+| `series-zfc.lisp` | Series of real numbers: sum, uniqueness, linear combinations, bounded sums |
+| `series-tests-zfc.lisp` | The comparison test and the ratio test |
+| `function-series-zfc.lisp` | Sequences of functions and the Weierstrass test |
+| `derivative-series-zfc.lisp` | The derivative of a series of functions, term by term |
+| `power-series-zfc.lisp` | Powers, power series and bounds for their terms |
+| `power-series-derivative-zfc.lisp` | The derivative of a power series |
+| `exponential-zfc.lisp` | e^x, sine and cosine: definition, and convergence at every real number |
+| `exponential-laws-zfc.lisp` | Their derivatives, values at 0 and first identities |
 | `baseline.lisp` | The continuity of (ax + b)^2 over Q in the usual way, by functional instance, to compare: 18 lines against 3 |
 
 ## Example
@@ -85,9 +105,12 @@ and the order of the reals.
 - Every theorem has hypotheses such as `(zfc)`. ACL2 does not prove that they can hold: that rests on
   Kaufmann's argument in the documentation topic `zfc-model`, made for ACL2 and not for ACL2(r). So
   these books must not be mixed with ACL2(r) ones.
-- There are no series of real functions yet, and no derivative of an inverse or a quotient. The integral
-  is Riemann's, not Lebesgue's, with a <= b and both finite; its existence is proved for continuous functions. e^x, sine and the function
-  "n-th root" are not defined; only the existence of each root is proved, not that it is unique.
+- There is no derivative of an inverse or a quotient yet, so there is no logarithm. The number pi, the
+  periods of sine and cosine and their sum formulas are not there either. A power series has the radius
+  given by a bound b s^k on its coefficients; the formula for the radius is not proved. There are no
+  Taylor or Fourier series of a given function.
+- The integral is Riemann's, not Lebesgue's, with a <= b and both finite; its existence is proved for
+  continuous functions. Only the existence of each n-th root is proved, not that it is unique.
 - Everything here is in Lean's Mathlib, in more general form (topological and metric spaces) and with
   far more on top of it. There is no equivalent of its type classes: these theorems are about the real
   line only.
@@ -98,6 +121,6 @@ and the order of the reals.
 ## Certification
 
 Certify `projects/set-theory/top` and `arithmetic-5/top` of the ACL2 books. Then run
-`./certify-all.sh /path/to/saved_acl2`. It copies the books to a new folder, certifies all eighteen and
-runs `checks.lsp`, which has ten statements that must be accepted and thirteen false ones that
-must be refused. It takes about three minutes. `attempts.log` has every attempt, with the failures.
+`./certify-all.sh /path/to/saved_acl2`. It copies the books to a new folder, certifies all twenty-six and
+runs `checks.lsp`, which has twelve statements that must be accepted and eighteen false ones that
+must be refused. It takes about four minutes. `attempts.log` has every attempt, with the failures.
