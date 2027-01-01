@@ -550,7 +550,7 @@
 (defthmm mean-value-of-g
   (implies (rising-hyps (not (r<= y x)))
            (let ((c (mean-point f x y)))
-             (and (inner a b c) (rlx (apply g c))
+             (and (inner a b c) (inner x y c) (rlx (apply g c))
                   (equal (r+ (apply f x) (r* (apply g c) (r+ y (r- x)))) (apply f y)))))
   :hints (("Goal"
            :in-theory (union-theories '(rlx-apply q-prop in-interval mean-point quotient r<=-itself

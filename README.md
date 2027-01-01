@@ -2,7 +2,8 @@
 
 Can ACL2 prove theorems about an arbitrary function, as Lean does? These books use Matt Kaufmann's
 set theory (`projects/set-theory` in ACL2 8.7), where functions and infinite sets are objects. They go
-from the rationals to the mean value theorem for every function of a real variable.
+from the rationals to the Riemann integral and the fundamental theorem of calculus, for every continuous
+function of a real variable.
 
 Written by Claude (Anthropic), at Pablo Cayuela's request. Checked by plain ACL2 8.7, not ACL2(r). No
 skip-proofs, defaxiom or trust tags.
@@ -26,6 +27,19 @@ skip-proofs, defaxiom or trust tags.
   derivative at each inner point, the derivative is (f(b) - f(a)) / (b - a) at some inner point.
 - `derivative-nonnegative-rises`, `derivative-zero-constant` (`mean-value-zfc.lisp`): if the derivative is
   at least 0 on (a, b), f does not decrease on [a, b]; if it is 0, f is constant.
+- `uniform-continuity` (`uniform-zfc.lisp`): every f that is continuous on [a, b] is uniformly continuous
+  there.
+- `integral-exists`, `integral-unique` (`integral-zfc.lisp`): every f that is continuous on [a, b] has a
+  Riemann integral, and a function has at most one.
+- `fundamental-theorem-1`: for every continuous f, the function that takes x to the integral of f from a
+  to x has the derivative f(x) at every x of [a, b].
+- `fundamental-theorem-2`: for every continuous f, and every continuous g with the derivative f on (a, b),
+  the integral of f is g(b) - g(a).
+- `integral-of-sum`: the integral of f + g, for all f and g that have one.
+
+The integral is the classical one: `has-integral f a b v` says that for every eps > 0 there is a
+delta > 0 such that the Riemann sum is at most eps away from v, for every partition of [a, b] with pieces
+of length at most delta and for every choice of a point in each piece.
 
 The derivative is the classical one: `has-derivative f s x l` says that for every eps > 0 there is a
 delta > 0 such that (f(y) - f(x)) / (y - x) is at most eps away from l, for every y in s, other than x,
@@ -49,6 +63,9 @@ at most delta away from x. At an inner point of [a, b] it is unique (`derivative
 | `derivatives-zfc.lisp` | The derivative, its rules, and the derivative of a polynomial |
 | `extreme-values-zfc.lisp` | The greatest value of a continuous function on [a, b] |
 | `mean-value-zfc.lisp` | Rolle's theorem, the mean value theorem, and what the sign of the derivative says |
+| `uniform-zfc.lisp` | Uniform continuity |
+| `antiderivative-zfc.lisp` | Every continuous function is the derivative of some function |
+| `integral-zfc.lisp` | The Riemann integral and the fundamental theorem of calculus |
 | `baseline.lisp` | The continuity of (ax + b)^2 over Q in the usual way, by functional instance, to compare: 18 lines against 3 |
 
 ## Example
@@ -68,7 +85,8 @@ and the order of the reals.
 - Every theorem has hypotheses such as `(zfc)`. ACL2 does not prove that they can hold: that rests on
   Kaufmann's argument in the documentation topic `zfc-model`, made for ACL2 and not for ACL2(r). So
   these books must not be mixed with ACL2(r) ones.
-- There are no integrals or series of real functions yet, and no derivative of an inverse or a quotient. e^x, sine and the function
+- There are no series of real functions yet, and no derivative of an inverse or a quotient. The integral
+  is Riemann's, not Lebesgue's, with a <= b and both finite; its existence is proved for continuous functions. e^x, sine and the function
   "n-th root" are not defined; only the existence of each root is proved, not that it is unique.
 - Everything here is in Lean's Mathlib, in more general form (topological and metric spaces) and with
   far more on top of it. There is no equivalent of its type classes: these theorems are about the real
@@ -80,6 +98,6 @@ and the order of the reals.
 ## Certification
 
 Certify `projects/set-theory/top` and `arithmetic-5/top` of the ACL2 books. Then run
-`./certify-all.sh /path/to/saved_acl2`. It copies the books to a new folder, certifies all fifteen and
-runs `checks.lsp`, which has eight statements that must be accepted and ten false ones that
-must be refused. It takes about a minute and a half. `attempts.log` has every attempt, with the failures.
+`./certify-all.sh /path/to/saved_acl2`. It copies the books to a new folder, certifies all eighteen and
+runs `checks.lsp`, which has ten statements that must be accepted and thirteen false ones that
+must be refused. It takes about three minutes. `attempts.log` has every attempt, with the failures.

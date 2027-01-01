@@ -3,7 +3,7 @@
 ; Run by certify-all.sh.
 
 (include-book "projects/set-theory/portcullis" :dir :system)
-(include-book "mean-value-zfc")
+(include-book "integral-zfc")
 (include-book "arithmetic-5/top" :dir :system)
 (in-package "ZF")
 (set-prover-step-limit 3000000)
@@ -37,6 +37,32 @@
                  (:instance differentiable-at-suff (f (poly cs)) (s (interval a b))
                             (x (differentiable-inside-witness (poly cs) a b))
                             (l (poly-slope cs (differentiable-inside-witness (poly cs) a b))))))))
+(def-law double (x) (r+ (r* (below 1) x) (r* x (below 1))) (r+ x x))
+(defthmint good9   ; the integral of 2 x from a to b is b^2 - a^2, for all a <= b
+  (implies (and (rlx a) (rlx b) (r<= a b))
+           (equal (integral (f+ (r-id) (r-id)) a b) (r+ (r* b b) (r- (r* a a)))))
+  :hints (("Goal"
+           :in-theory (enable double rlx-constants)
+           :use ((:instance fundamental-theorem-2 (f (f+ (r-id) (r-id))) (g (f* (r-id) (r-id))))
+                 (:instance derivative-inside (g (f+ (r-id) (r-id))) (f (f* (r-id) (r-id))))
+                 (:instance inner (x (derivative-inside-witness (f+ (r-id) (r-id)) (f* (r-id) (r-id)) a b)))
+                 (:instance inner-is-in
+                            (x (derivative-inside-witness (f+ (r-id) (r-id)) (f* (r-id) (r-id)) a b)))
+                 (:instance derivative-id (s (interval a b))
+                            (x (derivative-inside-witness (f+ (r-id) (r-id)) (f* (r-id) (r-id)) a b)))
+                 (:instance derivative-product (f (r-id)) (g (r-id)) (s (interval a b))
+                            (l (below 1)) (m (below 1))
+                            (x (derivative-inside-witness (f+ (r-id) (r-id)) (f* (r-id) (r-id)) a b)))))))
+(defthmint good10   ; the integral of f + g, for all continuous f and g
+  (implies (and (rfun f) (rfun g) (rlx a) (rlx b) (r<= a b)
+                (continuous-on f (interval a b)) (continuous-on g (interval a b)))
+           (equal (integral (f+ f g) a b) (r+ (integral f a b) (integral g a b))))
+  :hints (("Goal"
+           :use (integral-exists (:instance integral-exists (f g))
+                 (:instance integral-exists (f (f+ f g)))
+                 (:instance integral-of-sum (v (integral f a b)) (w (integral g a b)))
+                 (:instance integral-unique (f (f+ f g)) (v (integral (f+ f g) a b))
+                            (w (r+ (integral f a b) (integral g a b))))))))
 
 ; Refused
 (def-law bad1 (x y) (r* x y) (r+ x y))
@@ -67,13 +93,28 @@
   (implies (and (rfun f) (rlx a) (rlx b) (r<= a b) (in y (interval a b)))
            (r<= (apply f y) (apply f (greatest-point f a b))))
   :hints (("Goal" :do-not-induct t :use extreme-value)))
+(defthmint bad11   ; an integral for every function, continuous or not
+  (implies (and (rfun f) (rlx a) (rlx b) (r<= a b)) (has-integral f a b (integral f a b)))
+  :hints (("Goal" :do-not-induct t :use integral-exists)))
+(defthmint bad12   ; the fundamental theorem for a g that is not related to f
+  (implies (and (rfun f) (rfun g) (rlx a) (rlx b) (r<= a b)
+                (continuous-on f (interval a b)) (continuous-on g (interval a b)))
+           (equal (integral f a b) (r+ (apply g b) (r- (apply g a)))))
+  :hints (("Goal" :do-not-induct t :use fundamental-theorem-2)))
+(defthmint bad13   ; the integral of a product as a product of integrals
+  (implies (and (rfun f) (rfun g) (rlx a) (rlx b) (r<= a b)
+                (continuous-on f (interval a b)) (continuous-on g (interval a b)))
+           (equal (integral (f* f g) a b) (r* (integral f a b) (integral g a b))))
+  :hints (("Goal" :do-not-induct t
+           :use (integral-exists (:instance integral-exists (f g))
+                 (:instance integral-exists (f (f* f g)))))))
 
 (defun known (names wrld)
   (declare (xargs :mode :program))
   (if (endp names) nil
     (cons (and (getpropc (car names) 'acl2::theorem nil wrld) t) (known (cdr names) wrld))))
-(value-triple (if (and (equal (known '(good1 good2 good3 good4 good5 good6 good7 good8) (w state))
-                              '(t t t t t t t t))
-                       (equal (known '(bad1 bad2 bad3 bad4 bad5 bad6 bad7 bad8 bad9 bad10) (w state))
-                              '(nil nil nil nil nil nil nil nil nil nil)))
+(value-triple (if (and (equal (known '(good1 good2 good3 good4 good5 good6 good7 good8 good9 good10) (w state))
+                              '(t t t t t t t t t t))
+                       (equal (known '(bad1 bad2 bad3 bad4 bad5 bad6 bad7 bad8 bad9 bad10 bad11 bad12 bad13) (w state))
+                              '(nil nil nil nil nil nil nil nil nil nil nil nil nil)))
                   "ALL CHECKS PASSED" "A CHECK FAILED"))
